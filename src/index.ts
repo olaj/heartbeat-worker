@@ -98,11 +98,11 @@ async function handle(request: Request, env: Env, ctx: ExecutionContext): Promis
 
   if (url.pathname === "/") {
     if (request.method !== "GET") return error(405, "use GET");
-    // Cloudflare Access protects this page; the Worker does not. This header
-    // is only set when a request came through Access, so its absence means
-    // the Access application is missing. It is a guard against forgetting,
-    // not authentication: anyone can send the header if Access is not there.
-    if (!request.headers.has("Cf-Access-Jwt-Assertion")) {
+    // Cloudflare Access protects this page; the Worker does not. Access cannot
+    // sit in front of workers.dev, where anyone can send the header, so the
+    // page is never served there. On the custom domain the header's absence
+    // means the Access application is missing.
+    if (url.hostname.replace(/\.$/, "").endsWith(".workers.dev") || !request.headers.has("Cf-Access-Jwt-Assertion")) {
       return new Response("The status page is only served behind Cloudflare Access.\n", { status: 403 });
     }
     return new Response(renderStatusPage(await retryD1(() => readStatus(env.DB, now))), {
