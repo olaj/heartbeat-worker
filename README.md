@@ -45,7 +45,7 @@ Send the ping last, after the work has succeeded, and never let a failed ping fa
 
 The read token and the ping token are separate on purpose. Whatever reads status can never send a ping, so it can never make a dead job look alive.
 
-The Worker does not authenticate the status page itself; put a [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/) application in front of `/`. As a guard against forgetting, the Worker refuses to serve the page to requests without the header Access adds. That guard is not security, because anyone can send the header if Access is missing.
+The Worker does not authenticate the status page itself; put a [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/applications/) application in front of `/`. The Worker never serves the page on workers.dev, where Access cannot sit in front, and as a guard against forgetting, refuses requests without the header Access adds. That guard is not security, because anyone can send the header if Access is missing.
 
 ## Deploying your own
 
@@ -93,7 +93,7 @@ npx wrangler secret put CLOUDFLARE_WEBHOOK_SECRET   # another long random string
 1. In Cloudflare **Notifications → Destinations**, create a generic webhook with the Worker's workers.dev URL, `https://heartbeat-worker.<your-subdomain>.workers.dev/cloudflare/health`, and the same secret. Cloudflare sends it in the `cf-webhook-auth` header; the Worker refuses anything else, including the ping and read tokens.
 2. Point your Health Checks notification at that webhook, and remove its Slack destination once a test alert looks right.
 
-Use workers.dev, not the custom domain: Cloudflare's webhook test against the custom domain gets a 403 before the request reaches the Worker, even with Access bypassed for the path. `wrangler.toml` turns workers.dev on for this. Every path there checks its own secret, and the status page refuses requests that did not come through Access.
+Use workers.dev, not the custom domain: Cloudflare's webhook test against the custom domain gets a 403 before the request reaches the Worker, even with Access bypassed for the path. `wrangler.toml` turns workers.dev on for this. Every path there checks its own secret, and the status page is not served there.
 
 If Slack refuses a message, the endpoint answers `502` and leaves its state as it was, so a redelivery posts it. The payload Cloudflare sends has no URL for the check, so the message names the check but does not link it.
 

@@ -139,6 +139,17 @@ describe("the status page", () => {
     expect((await get("/")).status).toBe(403);
   });
 
+  it("is never served on workers.dev, where Access cannot sit in front", async () => {
+    const headers = { "Cf-Access-Jwt-Assertion": "x" };
+    for (const host of [
+      "heartbeat-worker.example.workers.dev",
+      "heartbeat-worker.example.workers.dev.",
+      "abc123-heartbeat-worker.example.workers.dev",
+    ]) {
+      expect((await SELF.fetch(`https://${host}/`, { headers })).status).toBe(403);
+    }
+  });
+
   it("renders jobs and escapes what the jobs sent", async () => {
     await recordFailure(env.DB, "Broken", { every: 3600 }, "<script>alert(1)</script>", Date.now());
     const response = await get("/", { "Cf-Access-Jwt-Assertion": "x" });
